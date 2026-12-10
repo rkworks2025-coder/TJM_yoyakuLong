@@ -409,17 +409,17 @@ if NEEDS_WRITE:
             send_discord_notification(f"✅ yoyakuLong Sniper: {len(collected_data)}台の更新が完了。")
 
         # TMA不在シートへの書き込み（yoyakuと同じ予約管理メインSS内の「TMA不在」シートに上書き）
-        if absent_vehicles:
-            try:
-                sh_prod_absence = gc.open_by_key(prod_sheet_key)
-                absence_sheet = with_retry(sh_prod_absence.worksheet, "TMA不在", label="TMA不在シート")
-                with_retry(absence_sheet.clear, label="TMA不在シート")
-                with_retry(absence_sheet.update, [['station', 'plate', 'note']] + absent_vehicles, value_input_option='RAW', label="TMA不在シート")
-                print(f"[TMA不在] {len(absent_vehicles)}台を記録しました。")
-            except Exception as e:
-                print(f"  !! [警告] TMA不在シートへの書き込みに失敗しました: {e}")
-                if not isinstance(e, RetryExhaustedError):
-                    send_discord_notification(f"⚠️ yoyakuLong: TMA不在シートへの書き込みに失敗しました:\n```{e}```")
+        # 不在が0台でも前回の結果を残さないよう、毎回クリアしてから書き直す（0台なら見出しのみ）
+        try:
+            sh_prod_absence = gc.open_by_key(prod_sheet_key)
+            absence_sheet = with_retry(sh_prod_absence.worksheet, "TMA不在", label="TMA不在シート")
+            with_retry(absence_sheet.clear, label="TMA不在シート")
+            with_retry(absence_sheet.update, [['station', 'plate', 'note']] + absent_vehicles, value_input_option='RAW', label="TMA不在シート")
+            print(f"[TMA不在] {len(absent_vehicles)}台を記録しました。（0台の場合は前回分をクリア）")
+        except Exception as e:
+            print(f"  !! [警告] TMA不在シートへの書き込みに失敗しました: {e}")
+            if not isinstance(e, RetryExhaustedError):
+                send_discord_notification(f"⚠️ yoyakuLong: TMA不在シートへの書き込みに失敗しました:\n```{e}```")
 
     except Exception as e:
         import traceback
